@@ -1,8 +1,9 @@
 root = true
 
-# Shell style consumed by shfmt (CI Quality Checks) and editors.
+# Shell style consumed by shfmt (CI Quality Checks) and editors, including the
+# bats test helpers.
 # shfmt reads these keys automatically; keep the declared style in sync with
 # the formatting produced by `shfmt -w`.
-[*.sh]
+[*.{sh,bash,bats}]
 indent_style = space
 indent_size = 4

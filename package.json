@@ -4,7 +4,8 @@
     "install:cli": "bash src/scripts/run-install.sh cli",
     "install:all": "bash src/scripts/run-install.sh all",
     "installs": "bash src/scripts/run-install.sh all",
-    "config": "bash src/scripts/run-config.sh"
+    "config": "bash src/scripts/run-config.sh",
+    "test": "bats --recursive tests/"
   },
   "devDependencies": {
     "prettier": "^3.6.2"

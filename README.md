@@ -12,7 +12,7 @@
 <p align="center"><strong>Production-style Bash provisioning for standardized developer workstations.</strong></p>
 
 <p align="center">
-    Split <strong>install</strong> and <strong>configuration</strong> flows, audited helper patterns, submodule-backed dotfiles, and CI you can anchor release gates on—whether you onboard one laptop or fifty.
+    Split <strong>install</strong> and <strong>configuration</strong> flows, audited helper patterns, dotfiles sourced from a standalone clone, and CI you can anchor release gates on—whether you onboard one laptop or fifty.
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@
 
 Debian Setup Scripts automate a **baseline engineering stack**: security tooling, shells and terminals,
 development runtimes (Node, Docker, Neovim, and peers), GNOME ergonomics where a desktop session exists,
-and a pinned **dotfiles** submodule for editor and tmux parity across machines. Scripts are tuned for clarity in
+and **dotfiles** linked from a standalone clone at `~/Projects/dotfiles` for editor and tmux parity across machines. Scripts are tuned for clarity in
 reviews and predictable behavior in a **Debian Bookworm** container CI job.
 
 ## ✨ Features
@@ -66,8 +66,8 @@ reviews and predictable behavior in a **Debian Bookworm** container CI job.
 - **🎯 Modular Design**: Run individual components or orchestrators (`master.sh`)
 - **⚙️ Install vs configuration**: Category automation is split between
   `src/scripts/install/` (APT, third-party installers, repo clones) and
-  `src/scripts/config/` (`gsettings`, home layout, UFW policy, submodule
-  dotfiles, default shell). Use `npm run installs`, `npm run config`, or `npm run all`,
+  `src/scripts/config/` (`gsettings`, home layout, UFW policy, dotfiles
+  links, default shell). Use `npm run installs`, `npm run config`, or `npm run all`,
   or invoke `run-install.sh` / `run-config.sh` directly.
 
 ## 🚀 Quick Start
@@ -91,12 +91,6 @@ cd debian-setup-scripts
 
 ```bash
 npm install
-```
-
-1. **Update submodules** (for dotfiles)
-
-```bash
-git submodule update --init --remote --recursive src/dotfiles/
 ```
 
 1. **Make scripts executable**
@@ -139,14 +133,14 @@ bash src/scripts/master.sh          # install + config
 The `install/all.sh` orchestrator accepts `--cli` to skip desktop apps, media,
 productivity packages, `.deb` GUI installers, and snap installs.
 
-CI runs four jobs in a `debian:bookworm` container:
+CI runs a bats unit-test job (`npm test` locally; fixtures model the dotfiles clone at a sandboxed `~/Projects/dotfiles`, no network) plus four jobs in a `debian:bookworm` container:
 
 - `test-cli`: `run-install.sh cli` then `validate-installs-cli.sh`
 - `test-config`: `run-config.sh` then `validate-config-only.sh`
 - `test-full`: `run-install.sh all` then `validate-installs.sh`
 - `test-master`: `master.sh` then `validate.sh`
 
-Use **`npm run config`** when packages are already present but GNOME/dotfiles paths should be refreshed after updating the submodule.
+Use **`npm run config`** when packages are already present but GNOME/dotfiles paths should be refreshed. Linked dotfiles follow the clone, so `git -C ~/Projects/dotfiles pull` is enough for content changes.
 
 ### Granular scripts
 
@@ -233,9 +227,9 @@ debian-setup-scripts/
 │   │   │   ├── apt-repos.sh
 │   │   │   ├── dotfiles-install.sh
 │   │   │   ├── env.sh
-│   │   │   ├── git-submodules.sh
 │   │   │   ├── gnome-session.sh
 │   │   │   ├── parallel.sh
+│   │   │   ├── projects.sh
 │   │   │   ├── run.sh
 │   │   │   ├── snap-install.sh
 │   │   │   └── zsh-login.sh
@@ -254,28 +248,27 @@ debian-setup-scripts/
 │   │       │   └── ufw-rules.sh
 │   │       ├── shell/
 │   │       │   ├── all.sh
-│   │       │   ├── chsh-zsh.sh
-│   │       │   └── dotfiles-zshrc.sh
+│   │       │   └── chsh-zsh.sh
 │   │       └── system/
 │   │           ├── all.sh
 │   │           ├── gnome-gsettings.sh
 │   │           ├── screenshots-directory.sh
 │   │           ├── system-policy.sh
 │   │           └── unattended-upgrades.sh
-│   ├── dotfiles/                  # submodule
 │   └── assets/
 └── ...
 ```
 
 ### Execution flow (`master.sh`)
 
-1. **`install/preflight/all.sh`** — essential APT packages, timezone if still UTC, contrib/non-free enablement
-2. **`config/system/all.sh`** — GNOME defaults (when schemas/bus exist), screenshots dir, unattended upgrades, sysctl/guest login tweaks
-3. **`config/home/all.sh`** — home folders and permissions
-4. **`install/all.sh`** — package lists, third-party APT repos, dev/shell/app leaf scripts, `.deb` installers, post-install hooks
-5. **`config/dev/all.sh`** — copy `src/dotfiles/config/` subtrees, Git globals, Vimrc path, VS Code `settings.json` when missing
-6. **`config/security/all.sh`** — `ufw` defaults after the package exists
-7. **`config/shell/all.sh`** — `home/` dotfiles, `~/.dotfiles_path` cache, `chsh` when possible
+1. Ensure the dotfiles clone at `~/Projects/dotfiles` (cloned on demand), init its pinned submodules, and record its path in `~/.dotfiles_path`.
+2. **`install/preflight/all.sh`** — essential APT packages, timezone if still UTC, contrib/non-free enablement
+3. **`config/system/all.sh`** — GNOME defaults (when schemas/bus exist), screenshots dir, unattended upgrades, sysctl/guest login tweaks
+4. **`config/home/all.sh`** — home folders and permissions
+5. **`install/all.sh`** — package lists, third-party APT repos, dev/shell/app leaf scripts, `.deb` installers, post-install hooks
+6. **`config/dev/all.sh`** — dotfiles symlinks/manifest from the clone, Git globals, VS Code `settings.json` when missing
+7. **`config/security/all.sh`** — `ufw` defaults after the package exists
+8. **`config/shell/all.sh`** — TPM plugins for the linked tmux config, `chsh` when possible
 
 `run-install.sh` runs only the install phase; `run-config.sh` runs only the config phase.
 
@@ -361,20 +354,21 @@ Minimal/CI runners without GNOME skip **`gsettings`** safely.
 
 #### 💻 **Editor & Git prefs** (`config/dev/all.sh`)
 
-- Copies **`src/dotfiles/config/`** subtrees into **`~/.config/`** (skipped when **`~/.config/<app>/`** already exists).
-- Copies **`home/.vimrc`**, **`home/.npmrc`**, **`home/.cargo/config.toml`** (per file — never the whole `.cargo` tree), and VS Code **`User/settings.json`** when missing (**`~/.config/Code/User`** on Linux).
+- Dotfiles come from the clone at **`~/Projects/dotfiles`**: each `config/<app>/` is symlinked under `~/.config/` except the **`opencode`** and **`ghostty`** hybrids (real directories with per-entry links and a generated Ghostty entry that includes `base.conf` + `linux.conf`).
+- **`.zshrc`**, **`.zshenv`**, **`.vimrc`**, **`.npmrc`**, and **`.cargo/config.toml`** (per file — never the whole `.cargo` tree) are symlinked into the clone; an existing file is backed up as `<file>.dotfiles-bak-<timestamp>`. **`.bashrc`** and VS Code **`User/settings.json`** are copied when missing (**`~/.config/Code/User`** on Linux).
+- A stale **`~/.tmux.conf`** shim is backed up so tmux reads `~/.config/tmux/tmux.conf`.
 - Seeds **`~/.gitconfig`** **only when absent** with global credential helper + identity defaults.
 
 #### 🔒 **UFW posture** (`config/security/ufw-rules.sh`)
 
 `ufw reset`, deny incoming / allow outgoing, allow **`ssh`**, force enable (expects the install phase to have installed **`ufw`** first).
 
-#### 🐚 **Shell dotfiles & terminal configs** (`config/shell/`)
+#### 🐚 **Shell & terminal configs** (`config/shell/`)
 
-- Copies **`home/.tmux.conf`**, **`home/.zshrc`**, optional **`home/.bashrc`** when missing.
-- Maintains **`~/.dotfiles_path`** so **`home/.zshrc`** resolves **`DOTFILES`**; runs **`chsh`** when possible.
+- Installs TPM and tmux plugins for the linked tmux config; runs **`chsh`** when possible.
+- **`~/.dotfiles_path`** (written by `ensure_dotfiles_clone`) lets **`home/.zshrc`** resolve **`DOTFILES`**.
 
-**Full mirror**: from **`src/dotfiles`**, **`./setup.sh --link-xdg-config`** installs every **`config/<app>/`** tree under **`$XDG_CONFIG_HOME`** ([dotfiles README](https://github.com/garretpatten/dotfiles/blob/master/README.md)). Parent **`config/`** scripts still provision the subset above for first-touch machines.
+Dotfiles content lives in [garretpatten/dotfiles](https://github.com/garretpatten/dotfiles) (see its [README](https://github.com/garretpatten/dotfiles/blob/master/README.md)); this repository carries no copy of it.
 
 Other runtime actions people often treat as configuration still live with installs for ordering reasons: `install/post-install/docker-service.sh` enables Docker/`ufw`; `npm run installs` omits `config/` entirely so run `npm run config` afterward for dotfiles parity.
 
@@ -472,7 +466,7 @@ chsh -s /bin/bash
 | Resource                                | Use                                         |
 | --------------------------------------- | ------------------------------------------- |
 | [Code of Conduct](./CODE_OF_CONDUCT.md) | Expected behavior in issues and PRs         |
-| [Contributing](./CONTRIBUTING.md)       | Branching, checks, submodule notes          |
+| [Contributing](./CONTRIBUTING.md)       | Branching, checks, dotfiles notes           |
 | [Security policy](./SECURITY.md)        | Vulnerability reporting (not public issues) |
 
 ## Maintainers

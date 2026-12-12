@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Security policy
 
 ## Supported scope
@@ -8,7 +10,7 @@ Security fixes ship on the default branch (**`master`**). Consume this repositor
 
 Email **Garret Patten** at **<garret.patten@proton.me>** with:
 
-- Brief description of impact and suspected component (script path, downloader, APT source, submodule).
+- Brief description of impact and suspected component (script path, downloader, APT source, dotfiles clone).
 - Whether you believe it is remotely exploitable and any proof-of-concept you can safely share.
 
 You should receive acknowledgement of receipt; substantive updates align with remediation progress. If a finding is declined, reasoning will be given.
