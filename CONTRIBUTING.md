@@ -13,7 +13,7 @@ Use [GitHub Issues](https://github.com/garretpatten/debian-setup-scripts/issues)
 - Branch from **`master`**, focused scope per PR.
 - When scripts change, keep installs idempotent (skip work if keys, dirs, or targets already satisfy the goal).
 - **Headless-safe**: **`gsettings`** only behind **`gsettings_ok`**; do not require a GNOME session in CI paths.
-- **Dotfiles submodule**: substantive config belongs in **`src/dotfiles`** upstream unless the provisioning script owns one-off machine behavior — note submodule bumps explicitly when you change **`src/dotfiles`**.
+- **Dotfiles**: substantive config belongs in the standalone **`garretpatten/dotfiles`** repository (cloned to **`~/Projects/dotfiles`**), not here, unless the provisioning script owns one-off machine behavior. Never vendor dotfiles files into this repository.
 
 ### Checks (from repo root)
 
@@ -28,7 +28,7 @@ shellcheck -x -P SCRIPTDIR src/scripts/utils.sh \
   src/scripts/install/*.sh \
   src/scripts/config/*.sh
 actionlint
-npx markdownlint-cli2 "**/*.md" "#node_modules" "#src/dotfiles/node_modules"
+npx markdownlint-cli2 "**/*.md" "#node_modules"
 ```
 
 YAML workflow edits are **`yamllint`**-scoped in CI; match **`.yamllint`** (80-character lines).
