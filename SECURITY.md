@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Security policy
 
 ## Supported scope

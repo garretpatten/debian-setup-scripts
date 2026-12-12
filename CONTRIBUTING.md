@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Contributing
 
 Participants are expected to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
